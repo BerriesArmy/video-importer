@@ -1,3 +1,7 @@
+# v0.1.2
+
+Updated for Geometry Dash 2.2091 and Geode 6.0.0. The file picker now uses Geode's new path type, and the mod targets the new game version on Windows, macOS and Android.
+
 # v0.1.1
 
 Moved the Video button so it no longer covers Ignore Damage. Single pictures now use a shared color palette and a larger grid, so they come out much sharper, and they hold for a set number of seconds instead of ending right away. The window after import shows the length and object count. Imports respect the editor object limit and are cut short with a warning when they would go over. Added hide ground, disable controls and a black background that also hides the ground, using the real Options trigger properties. Loop and end level now switch each other off. The end trigger is also placed at the end of the video, and the default video size is smaller.

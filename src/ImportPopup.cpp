@@ -22,6 +22,11 @@ namespace {
 
 constexpr char const* idleText = "Pick a GIF, an image or a folder of frames";
 
+std::filesystem::path toStdPath(asp::fs::Path const& path) {
+    std::string text = path.string();
+    return std::filesystem::path(std::u8string(text.begin(), text.end()));
+}
+
 }
 
 ImportPopup* ImportPopup::create() {
@@ -68,11 +73,11 @@ void ImportPopup::onPickFile(CCObject*) {
     Ref<ImportPopup> self(this);
     async::spawn(
         file::pick(file::PickMode::OpenFile, options),
-        [self](Result<std::optional<std::filesystem::path>> result) {
+        [self](file::PickResult result) {
             if (!result.isOk()) return;
             auto picked = result.unwrap();
             if (!picked) return;
-            self->startJob(*picked);
+            self->startJob(toStdPath(*picked));
         }
     );
 }
@@ -81,11 +86,11 @@ void ImportPopup::onPickFolder(CCObject*) {
     Ref<ImportPopup> self(this);
     async::spawn(
         file::pick(file::PickMode::OpenFolder, file::FilePickOptions{}),
-        [self](Result<std::optional<std::filesystem::path>> result) {
+        [self](file::PickResult result) {
             if (!result.isOk()) return;
             auto picked = result.unwrap();
             if (!picked) return;
-            self->startJob(*picked);
+            self->startJob(toStdPath(*picked));
         }
     );
 }
