@@ -14,13 +14,14 @@ using namespace geode::prelude;
 
 struct ImportJob {
     std::atomic<int> state{0};
+    std::atomic<int> progress{0};
     std::string error;
     BuiltLevel built;
 };
 
 namespace {
 
-constexpr char const* idleText = "Pick a GIF, an image or a folder of frames";
+constexpr char const* idleText = "Pick a video, a GIF, an image or a folder of frames";
 
 std::filesystem::path toStdPath(asp::fs::Path const& path) {
     std::string text = path.string();
@@ -54,7 +55,7 @@ bool ImportPopup::init() {
     m_mainLayer->addChildAtPosition(hint, Anchor::Bottom, ccp(0.f, 28.f));
 
     m_fileButton = CCMenuItemSpriteExtra::create(
-        ButtonSprite::create("GIF or image"), this, menu_selector(ImportPopup::onPickFile)
+        ButtonSprite::create("Video or image"), this, menu_selector(ImportPopup::onPickFile)
     );
     m_folderButton = CCMenuItemSpriteExtra::create(
         ButtonSprite::create("Frame folder"), this, menu_selector(ImportPopup::onPickFolder)
@@ -68,7 +69,7 @@ bool ImportPopup::init() {
 
 void ImportPopup::onPickFile(CCObject*) {
     file::FilePickOptions options;
-    options.filters.push_back({"Images and GIFs", {"*.gif", "*.png", "*.jpg", "*.jpeg", "*.bmp"}});
+    options.filters.push_back({"Videos, GIFs and images", {"*.mp4", "*.m4v", "*.mov", "*.gif", "*.png", "*.jpg", "*.jpeg", "*.bmp"}});
 
     Ref<ImportPopup> self(this);
     async::spawn(
@@ -116,6 +117,7 @@ void ImportPopup::startJob(std::filesystem::path source) {
 
     ImportConfig config = readConfig();
     auto job = std::make_shared<ImportJob>();
+    config.load.progress = &job->progress;
     m_job = job;
     m_nextChunk = 0;
     this->setBusy(true);
@@ -148,7 +150,11 @@ void ImportPopup::update(float) {
     if (!m_job) return;
 
     int state = m_job->state.load();
-    if (state == 0) return;
+    if (state == 0) {
+        int percent = m_job->progress.load();
+        if (percent > 0) m_status->setString(fmt::format("Reading video {}%", percent).c_str());
+        return;
+    }
 
     if (state == 2) {
         this->fail(m_job->error);

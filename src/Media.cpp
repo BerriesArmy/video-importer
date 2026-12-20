@@ -16,6 +16,25 @@
 #define STBI_NO_PNM
 #include "vendor/stb_image.h"
 
+uint8_t snapChannel(long total, long count, int levels) {
+    double value = static_cast<double>(total) / static_cast<double>(count);
+    double step = 255.0 / (levels - 1);
+    double snapped = std::round(value / step) * step;
+    return static_cast<uint8_t>(std::clamp(std::lround(snapped), 0L, 255L));
+}
+
+void fitGrid(int sourceW, int sourceH, LoadSettings const& settings, int& gridW, int& gridH) {
+    auto heightFor = [&](int w) {
+        return std::max(1, static_cast<int>(std::lround(w * static_cast<double>(sourceH) / sourceW)));
+    };
+    gridW = std::max(1, settings.gridWidth);
+    gridH = heightFor(gridW);
+    while (gridW > 1 && gridW * gridH > settings.maxCells) {
+        --gridW;
+        gridH = heightFor(gridW);
+    }
+}
+
 namespace {
 
 struct Pixels {
@@ -72,13 +91,6 @@ bool naturalLess(std::string const& a, std::string const& b) {
     return (a.size() - i) < (b.size() - j);
 }
 
-uint8_t snap(long total, long count, int levels) {
-    double value = static_cast<double>(total) / static_cast<double>(count);
-    double step = 255.0 / (levels - 1);
-    double snapped = std::round(value / step) * step;
-    return static_cast<uint8_t>(std::clamp(std::lround(snapped), 0L, 255L));
-}
-
 std::vector<Rgb> toGrid(uint8_t const* rgba, int width, int height, int gridW, int gridH, int levels) {
     std::vector<Rgb> cells(static_cast<size_t>(gridW) * gridH);
     for (int gy = 0; gy < gridH; ++gy) {
@@ -102,9 +114,9 @@ std::vector<Rgb> toGrid(uint8_t const* rgba, int width, int height, int gridW, i
                 }
             }
             cells[static_cast<size_t>(gy) * gridW + gx] = Rgb{
-                snap(red, count, levels),
-                snap(green, count, levels),
-                snap(blue, count, levels)
+                snapChannel(red, count, levels),
+                snapChannel(green, count, levels),
+                snapChannel(blue, count, levels)
             };
         }
     }
@@ -119,18 +131,6 @@ bool decode(std::vector<uint8_t> const& bytes, Pixels& out) {
     out.rgba.assign(data, data + static_cast<size_t>(out.width) * out.height * 4);
     stbi_image_free(data);
     return true;
-}
-
-void fitGrid(int sourceW, int sourceH, LoadSettings const& settings, int& gridW, int& gridH) {
-    auto heightFor = [&](int w) {
-        return std::max(1, static_cast<int>(std::lround(w * static_cast<double>(sourceH) / sourceW)));
-    };
-    gridW = std::max(1, settings.gridWidth);
-    gridH = heightFor(gridW);
-    while (gridW > 1 && gridW * gridH > settings.maxCells) {
-        --gridW;
-        gridH = heightFor(gridW);
-    }
 }
 
 LoadSettings stillSettings(LoadSettings const& settings) {
@@ -280,6 +280,9 @@ Clip loadClip(std::filesystem::path const& source, LoadSettings const& settings)
     }
     if (isImageExtension(ext)) {
         return fromImages({source}, settings);
+    }
+    if (ext == ".mp4" || ext == ".m4v" || ext == ".mov") {
+        return loadVideo(source, settings);
     }
 
     Clip clip;

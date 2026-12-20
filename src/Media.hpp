@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -20,6 +21,7 @@ struct LoadSettings {
     int stillWidth = 120;
     int stillMaxCells = 12000;
     double stillSeconds = 5.0;
+    std::atomic<int>* progress = nullptr;
 };
 
 struct Clip {
@@ -32,4 +34,7 @@ struct Clip {
     std::string error;
 };
 
+void fitGrid(int sourceW, int sourceH, LoadSettings const& settings, int& gridW, int& gridH);
+uint8_t snapChannel(long total, long count, int levels);
+Clip loadVideo(std::filesystem::path const& source, LoadSettings const& settings);
 Clip loadClip(std::filesystem::path const& source, LoadSettings const& settings);
