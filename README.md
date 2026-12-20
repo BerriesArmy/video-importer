@@ -42,7 +42,7 @@ Push to GitHub and the Build workflow makes the .geode files for Windows, macOS 
 
 ## Supported versions
 
-Geometry Dash 2.2091 with Geode 6.0.0 on Windows, macOS and Android. iOS is not supported yet.
+Geometry Dash 2.2091 with Geode 6.1.0 or newer on Windows, macOS and Android. iOS is not supported yet.
 
 ## Third party code
 

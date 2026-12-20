@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,7 @@ struct LoadSettings {
     int stillMaxCells = 12000;
     double stillSeconds = 5.0;
     std::atomic<int>* progress = nullptr;
+    std::function<void(std::string const&)> log;
 };
 
 struct Clip {

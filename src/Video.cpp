@@ -136,6 +136,10 @@ Clip loadVideo(std::filesystem::path const& source, LoadSettings const& settings
     Clip clip;
     clip.fps = settings.fps;
 
+    auto note = [&](std::string const& text) {
+        if (settings.log) settings.log(text);
+    };
+
     FileSource file;
     file.stream.open(source, std::ios::binary);
     if (!file.stream) {
@@ -148,6 +152,8 @@ Clip loadVideo(std::filesystem::path const& source, LoadSettings const& settings
         clip.error = "Could not read the file size";
         return clip;
     }
+
+    note("opening video, " + std::to_string(fileSize) + " bytes");
 
     Demuxer demuxer;
     if (!MP4D_open(&demuxer.mp4, readAt, &file, static_cast<int64_t>(fileSize))) {
@@ -174,6 +180,7 @@ Clip loadVideo(std::filesystem::path const& source, LoadSettings const& settings
 
     unsigned timescale = std::max(1u, mp4.track[track].timescale);
     unsigned sampleCount = mp4.track[track].sample_count;
+    note("h264 track " + std::to_string(track) + ", " + std::to_string(sampleCount) + " samples, timescale " + std::to_string(timescale));
 
     Decoder decoder;
     if (WelsCreateDecoder(&decoder.handle) != 0 || !decoder.handle) {
@@ -189,6 +196,8 @@ Clip loadVideo(std::filesystem::path const& source, LoadSettings const& settings
         clip.error = "Could not start the video decoder";
         return clip;
     }
+
+    note("decoder ready");
 
     unsigned char* planes[3] = {nullptr, nullptr, nullptr};
     SBufferInfo info;
@@ -215,6 +224,7 @@ Clip loadVideo(std::filesystem::path const& source, LoadSettings const& settings
         double time = static_cast<double>(done.uiOutYuvTimeStamp) / timescale;
         if (firstTime < 0.0) {
             firstTime = time;
+            note("first frame " + std::to_string(buffer.iWidth) + "x" + std::to_string(buffer.iHeight));
             fitGrid(buffer.iWidth, buffer.iHeight, settings, clip.width, clip.height);
         }
         time -= firstTime;
@@ -265,6 +275,7 @@ Clip loadVideo(std::filesystem::path const& source, LoadSettings const& settings
     }
 
     if (settings.progress) settings.progress->store(100);
+    note("finished reading, " + std::to_string(clip.frames.size()) + " frames");
     if (clip.frames.empty()) {
         clip.error = "Could not decode any frames, this H.264 profile may not be supported";
         return clip;

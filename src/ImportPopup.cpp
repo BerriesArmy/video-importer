@@ -78,6 +78,7 @@ void ImportPopup::onPickFile(CCObject*) {
             if (!result.isOk()) return;
             auto picked = result.unwrap();
             if (!picked) return;
+            log::info("picked {}", picked->string());
             self->startJob(toStdPath(*picked));
         }
     );
@@ -91,6 +92,7 @@ void ImportPopup::onPickFolder(CCObject*) {
             if (!result.isOk()) return;
             auto picked = result.unwrap();
             if (!picked) return;
+            log::info("picked {}", picked->string());
             self->startJob(toStdPath(*picked));
         }
     );
@@ -118,15 +120,18 @@ void ImportPopup::startJob(std::filesystem::path source) {
     ImportConfig config = readConfig();
     auto job = std::make_shared<ImportJob>();
     config.load.progress = &job->progress;
+    config.load.log = [](std::string const& message) { log::info("{}", message); };
     m_job = job;
     m_nextChunk = 0;
     this->setBusy(true);
     m_status->setString("Reading frames...");
 
+    log::info("import started");
     std::thread([job, config, source = std::move(source)] {
         try {
             Clip clip = loadClip(source, config.load);
             if (!clip.error.empty()) {
+                log::error("import failed: {}", clip.error);
                 job->error = clip.error;
                 job->state = 2;
                 return;
@@ -138,8 +143,10 @@ void ImportPopup::startJob(std::filesystem::path source) {
                 job->state = 2;
                 return;
             }
+            log::info("build ready, {} objects", job->built.info.objectCount);
             job->state = 1;
         } catch (std::exception const& e) {
+            log::error("import threw: {}", e.what());
             job->error = e.what();
             job->state = 2;
         }
@@ -168,6 +175,7 @@ void ImportPopup::update(float) {
     }
 
     auto& chunks = m_job->built.chunks;
+    if (m_nextChunk == 0) log::info("placing {} chunks", chunks.size());
     if (m_nextChunk < chunks.size()) {
         editor->createObjectsFromString(chunks[m_nextChunk], true, true);
         ++m_nextChunk;
@@ -175,6 +183,7 @@ void ImportPopup::update(float) {
         return;
     }
 
+    log::info("placement finished");
     BuildInfo info = m_job->built.info;
     m_job.reset();
     if (info.truncated) {

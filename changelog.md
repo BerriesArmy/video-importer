@@ -2,6 +2,8 @@
 
 Added video. MP4, M4V and MOV files with H.264 video can now be imported, decoded inside the mod, and turned into the same frame by frame pixel art as GIFs. Frames are sampled at the frame rate from the settings, long videos stop at the maximum frame count, and the import window shows reading progress. The file picker lists videos first. Videos with other codecs give a clear message, and portrait phone videos may come in sideways for now.
 
+Built against Geode 6.1.0, which changed the memory layout of some cocos2d-x types, so it needs Geode 6.1.0 or newer. The MP4 box ids have an explicit unsigned type so the Windows build compiles. Each import step is written to the Geode log so a crash report shows where it stopped.
+
 # v0.1.2
 
 Updated for Geometry Dash 2.2091 and Geode 6.0.0. The file picker now uses Geode's new path type, and the mod targets the new game version on Windows, macOS and Android.
