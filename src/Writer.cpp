@@ -6,7 +6,7 @@
 
 namespace {
 
-constexpr size_t chunkSize = 1500;
+constexpr size_t chunkSize = 500;
 constexpr size_t extrasReserve = 12;
 constexpr float blockUnits = 30.f;
 constexpr float unitsPerSecond = 311.58f;

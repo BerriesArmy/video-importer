@@ -178,10 +178,10 @@
         "object-limit": {
             "type": "int",
             "name": "Object limit",
-            "description": "The editor object limit. Longer clips are cut so the import stays under it.",
+            "description": "The most objects an import may add. The editor's own limit is 40000, and objects already in the level are subtracted first. Longer clips are cut so the import stays under it. Lower this if the game closes during an import.",
             "default": 40000,
             "min": 1000,
-            "max": 100000,
+            "max": 40000,
             "control": {
                 "input": true
             }

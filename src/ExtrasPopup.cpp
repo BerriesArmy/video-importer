@@ -82,7 +82,7 @@ void ExtrasPopup::onApply(CCObject*) {
     std::string objects = buildExtras(extras, m_info);
     if (!objects.empty()) {
         if (auto editor = LevelEditorLayer::get()) {
-            editor->createObjectsFromString(objects, true, true);
+            editor->createObjectsFromString(objects, true, false);
         }
     }
 

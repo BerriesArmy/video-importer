@@ -7,6 +7,7 @@
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/file.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <thread>
 
@@ -118,11 +119,16 @@ void ImportPopup::startJob(std::filesystem::path source) {
     }
 
     ImportConfig config = readConfig();
+    auto existing = static_cast<size_t>(std::max(0, LevelEditorLayer::get()->m_objectCount.value()));
+    config.layout.objectLimit = config.layout.objectLimit > existing ? config.layout.objectLimit - existing : 0;
+    log::info("object budget {} with {} already in the level", config.layout.objectLimit, existing);
     auto job = std::make_shared<ImportJob>();
     config.load.progress = &job->progress;
     config.load.log = [](std::string const& message) { log::info("{}", message); };
     m_job = job;
     m_nextChunk = 0;
+    m_placedObjects = 0;
+    m_totalObjects = 0;
     this->setBusy(true);
     m_status->setString("Reading frames...");
 
@@ -139,7 +145,7 @@ void ImportPopup::startJob(std::filesystem::path source) {
             Plan plan = makePlan(clip, config.threshold, config.paletteSize);
             job->built = buildLevel(plan, config.layout);
             if (job->built.info.frameCount == 0) {
-                job->error = "Too many objects for the limit, lower the grid width";
+                job->error = "No room for this in the editor, the level is nearly full or the grid is too wide";
                 job->state = 2;
                 return;
             }
@@ -175,11 +181,17 @@ void ImportPopup::update(float) {
     }
 
     auto& chunks = m_job->built.chunks;
-    if (m_nextChunk == 0) log::info("placing {} chunks", chunks.size());
+    if (m_nextChunk == 0) {
+        m_totalObjects = m_job->built.info.objectCount;
+        log::info("placing {} objects in {} chunks", m_totalObjects, chunks.size());
+    }
     if (m_nextChunk < chunks.size()) {
-        editor->createObjectsFromString(chunks[m_nextChunk], true, true);
+        auto const& chunk = chunks[m_nextChunk];
+        editor->createObjectsFromString(chunk, true, false);
+        m_placedObjects += static_cast<size_t>(std::count(chunk.begin(), chunk.end(), ';'));
         ++m_nextChunk;
-        m_status->setString(fmt::format("Placing objects {}/{}", m_nextChunk, chunks.size()).c_str());
+        log::info("placed {}/{} objects", m_placedObjects, m_totalObjects);
+        m_status->setString(fmt::format("Placing objects {}/{}", m_placedObjects, m_totalObjects).c_str());
         return;
     }
 

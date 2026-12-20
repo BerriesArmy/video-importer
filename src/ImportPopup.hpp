@@ -18,6 +18,8 @@ protected:
 private:
     std::shared_ptr<ImportJob> m_job;
     size_t m_nextChunk = 0;
+    size_t m_placedObjects = 0;
+    size_t m_totalObjects = 0;
     cocos2d::CCLabelBMFont* m_status = nullptr;
     CCMenuItemSpriteExtra* m_fileButton = nullptr;
     CCMenuItemSpriteExtra* m_folderButton = nullptr;

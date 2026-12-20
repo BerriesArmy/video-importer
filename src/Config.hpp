@@ -31,7 +31,7 @@ inline ImportConfig readConfig() {
     config.load.maxFrames = std::max(1, std::min(whole("max-frames"), 9999 - firstGroup - 3));
     config.threshold = whole("change-threshold");
 
-    int limit = whole("object-limit");
+    int limit = std::clamp(whole("object-limit"), 1000, 40000);
     int channels = std::max(1, 999 - firstChannel + 1);
     config.paletteSize = std::min(channels, 256);
     config.load.stillWidth = whole("still-grid-width");
