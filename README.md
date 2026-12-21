@@ -32,6 +32,10 @@ The editor object limit is a setting, 40000 by default. Clips that would go over
 
 Hide player, hide ground, disable controls, loop and end level are all optional. Black background also hides the ground. End level and loop switch each other off. The end trigger sits at the point where a 1x speed level reaches the end of the video, and also fires from the spawn chain.
 
+## If the game closes during an import
+
+Large imports put tens of thousands of objects into the editor, which is heavy on a phone. Lower Object limit in the settings and try again, for example 10000, then raise it until it stops working. Objects per step controls how much goes in at a time. Every thousand objects the Geode log records how long they took and how much memory the game was using, so the last lines of the log before a crash show how far it got.
+
 ## Not fully tested in game yet
 
 Keeping the video on screen uses a Move trigger locked to the camera, so Center X, Center Y and Video width in the settings may need adjusting for your screen. Importing cannot be undone with the editor undo button yet, so save the level first.

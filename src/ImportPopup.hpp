@@ -20,6 +20,10 @@ private:
     size_t m_nextChunk = 0;
     size_t m_placedObjects = 0;
     size_t m_totalObjects = 0;
+    size_t m_nextLogAt = 0;
+    long long m_placeMillis = 0;
+    long long m_windowMillis = 0;
+    size_t m_windowObjects = 0;
     cocos2d::CCLabelBMFont* m_status = nullptr;
     CCMenuItemSpriteExtra* m_fileButton = nullptr;
     CCMenuItemSpriteExtra* m_folderButton = nullptr;

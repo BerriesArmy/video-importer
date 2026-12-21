@@ -185,6 +185,17 @@
             "control": {
                 "input": true
             }
+        },
+        "placement-step": {
+            "type": "int",
+            "name": "Objects per step",
+            "description": "How many objects go into the editor in one call while importing. The import places as many steps as fit in about a tenth of a second per frame. Smaller steps keep the game responsive. The Geode log records how long each thousand objects took, so you can compare step sizes.",
+            "default": 25,
+            "min": 5,
+            "max": 1000,
+            "control": {
+                "input": true
+            }
         }
     }
 }

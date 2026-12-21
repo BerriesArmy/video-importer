@@ -14,6 +14,7 @@ struct Layout {
     int firstChannel = 101;
     int firstGroup = 1000;
     size_t objectLimit = 40000;
+    size_t chunkSize = 25;
 };
 
 struct BuildInfo {

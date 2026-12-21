@@ -9,6 +9,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <fstream>
+#include <sstream>
 #include <thread>
 
 using namespace geode::prelude;
@@ -24,9 +27,35 @@ namespace {
 
 constexpr char const* idleText = "Pick a video, a GIF, an image or a folder of frames";
 
+constexpr auto stepBudget = std::chrono::milliseconds(100);
+constexpr size_t logEvery = 1000;
+
 std::filesystem::path toStdPath(asp::fs::Path const& path) {
     std::string text = path.string();
     return std::filesystem::path(std::u8string(text.begin(), text.end()));
+}
+
+long readKb(char const* path, std::string const& key) {
+#ifdef __linux__
+    std::ifstream file(path);
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.rfind(key, 0) != 0) continue;
+        std::istringstream parts(line.substr(key.size()));
+        long value = -1;
+        parts >> value;
+        return value;
+    }
+#endif
+    return -1;
+}
+
+std::string memoryText() {
+    long resident = readKb("/proc/self/status", "VmRSS:");
+    if (resident < 0) return "memory not available on this platform";
+    long virtualSize = readKb("/proc/self/status", "VmSize:");
+    long available = readKb("/proc/meminfo", "MemAvailable:");
+    return fmt::format("rss {} MB, virtual {} MB, available {} MB", resident / 1024, virtualSize / 1024, available / 1024);
 }
 
 }
@@ -129,10 +158,14 @@ void ImportPopup::startJob(std::filesystem::path source) {
     m_nextChunk = 0;
     m_placedObjects = 0;
     m_totalObjects = 0;
+    m_nextLogAt = 0;
+    m_placeMillis = 0;
+    m_windowMillis = 0;
+    m_windowObjects = 0;
     this->setBusy(true);
     m_status->setString("Reading frames...");
 
-    log::info("import started");
+    log::info("import started, {}", memoryText());
     std::thread([job, config, source = std::move(source)] {
         try {
             Clip clip = loadClip(source, config.load);
@@ -149,7 +182,7 @@ void ImportPopup::startJob(std::filesystem::path source) {
                 job->state = 2;
                 return;
             }
-            log::info("build ready, {} objects", job->built.info.objectCount);
+            log::info("build ready, {} objects, {}", job->built.info.objectCount, memoryText());
             job->state = 1;
         } catch (std::exception const& e) {
             log::error("import threw: {}", e.what());
@@ -183,19 +216,39 @@ void ImportPopup::update(float) {
     auto& chunks = m_job->built.chunks;
     if (m_nextChunk == 0) {
         m_totalObjects = m_job->built.info.objectCount;
-        log::info("placing {} objects in {} chunks", m_totalObjects, chunks.size());
-    }
-    if (m_nextChunk < chunks.size()) {
-        auto const& chunk = chunks[m_nextChunk];
-        editor->createObjectsFromString(chunk, true, false);
-        m_placedObjects += static_cast<size_t>(std::count(chunk.begin(), chunk.end(), ';'));
-        ++m_nextChunk;
-        log::info("placed {}/{} objects", m_placedObjects, m_totalObjects);
-        m_status->setString(fmt::format("Placing objects {}/{}", m_placedObjects, m_totalObjects).c_str());
-        return;
+        log::info("placing {} objects in {} steps, {}", m_totalObjects, chunks.size(), memoryText());
     }
 
-    log::info("placement finished");
+    auto frameStart = std::chrono::steady_clock::now();
+    while (m_nextChunk < chunks.size()) {
+        auto const& chunk = chunks[m_nextChunk];
+        auto before = std::chrono::steady_clock::now();
+        editor->createObjectsFromString(chunk, true, false);
+        auto after = std::chrono::steady_clock::now();
+
+        auto spent = std::chrono::duration_cast<std::chrono::milliseconds>(after - before).count();
+        auto count = static_cast<size_t>(std::count(chunk.begin(), chunk.end(), ';'));
+        m_placeMillis += spent;
+        m_windowMillis += spent;
+        m_windowObjects += count;
+        m_placedObjects += count;
+        ++m_nextChunk;
+
+        if (m_placedObjects >= m_nextLogAt) {
+            log::info(
+                "placed {}/{} objects, last {} took {} ms, {}",
+                m_placedObjects, m_totalObjects, m_windowObjects, m_windowMillis, memoryText()
+            );
+            m_windowMillis = 0;
+            m_windowObjects = 0;
+            m_nextLogAt = m_placedObjects + logEvery;
+        }
+        if (after - frameStart >= stepBudget) break;
+    }
+    m_status->setString(fmt::format("Placing objects {}/{}", m_placedObjects, m_totalObjects).c_str());
+    if (m_nextChunk < chunks.size()) return;
+
+    log::info("placement finished, {} objects in {} ms of placing, {}", m_placedObjects, m_placeMillis, memoryText());
     BuildInfo info = m_job->built.info;
     m_job.reset();
     if (info.truncated) {

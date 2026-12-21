@@ -6,7 +6,6 @@
 
 namespace {
 
-constexpr size_t chunkSize = 500;
 constexpr size_t extrasReserve = 12;
 constexpr float blockUnits = 30.f;
 constexpr float unitsPerSecond = 311.58f;
@@ -27,12 +26,14 @@ public:
     std::vector<std::string> chunks;
     size_t total = 0;
 
+    explicit ObjectList(size_t size) : limit(std::max<size_t>(1, size)) {}
+
     void add(std::string const& object) {
         current += object;
         current += ';';
         ++pending;
         ++total;
-        if (pending == chunkSize) flush();
+        if (pending == limit) flush();
     }
 
     void flush() {
@@ -45,6 +46,7 @@ public:
 private:
     std::string current;
     size_t pending = 0;
+    size_t limit;
 };
 
 std::string pixel(int id, float x, float y, int channel, int layer, float scale, int group) {
@@ -112,7 +114,7 @@ BuiltLevel buildLevel(Plan const& plan, Layout const& layout) {
     info.anchorX = triggerX;
     info.anchorY = triggerY - 40.f;
 
-    ObjectList list;
+    ObjectList list(layout.chunkSize);
     int layer = layout.background ? backgroundLayer : movieLayer;
 
     for (int row = 0; row < plan.gridHeight; ++row) {

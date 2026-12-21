@@ -38,6 +38,7 @@ inline ImportConfig readConfig() {
     config.load.stillMaxCells = std::max(100, limit - 600 - config.paletteSize);
     config.load.stillSeconds = static_cast<double>(whole("still-seconds"));
     config.layout.objectLimit = static_cast<size_t>(limit);
+    config.layout.chunkSize = static_cast<size_t>(std::clamp(whole("placement-step"), 5, 1000));
 
     config.layout.background = mod->getSettingValue<std::string>("placement") == "Background";
     config.layout.centerX = static_cast<float>(whole("center-x"));
