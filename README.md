@@ -34,7 +34,7 @@ Hide player, hide ground, disable controls, loop and end level are all optional.
 
 ## If the game closes during an import
 
-Large imports put tens of thousands of objects into the editor, which is heavy on a phone. Lower Object limit in the settings and try again, for example 10000, then raise it until it stops working. Objects per step controls how much goes in at a time. Every thousand objects the Geode log records how long they took and how much memory the game was using, so the last lines of the log before a crash show how far it got.
+Large imports put tens of thousands of objects into the editor, which is heavy on a phone. Lower Object limit in the settings and try again, for example 10000, then raise it until it stops working. The importer places only a few milliseconds of objects per frame and shrinks that when frames get slow, so the game stays responsive. Import speed in the settings chooses how gentle it is: Smooth is the default, Balanced and Fast finish sooner but stutter more. Objects per call is a ceiling on each call. The import window shows an estimate of the time left. Hide the editor while importing stops the editor from redrawing every object on every frame, which is what makes it crawl with tens of thousands of objects, and the editor comes back when the import ends or the window is closed. Every 500 objects the Geode log records the time per call, the time per frame, the object count the editor reports and how much memory the game is using, so the last lines of the log before a crash show how far it got.
 
 ## Not fully tested in game yet
 

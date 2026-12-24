@@ -11,6 +11,9 @@ struct ImportConfig {
     LoadSettings load;
     int threshold = 12;
     int paletteSize = 256;
+    size_t placementStep = 10;
+    double budgetScale = 1.0;
+    bool hideEditor = true;
     Layout layout;
 };
 
@@ -38,7 +41,10 @@ inline ImportConfig readConfig() {
     config.load.stillMaxCells = std::max(100, limit - 600 - config.paletteSize);
     config.load.stillSeconds = static_cast<double>(whole("still-seconds"));
     config.layout.objectLimit = static_cast<size_t>(limit);
-    config.layout.chunkSize = static_cast<size_t>(std::clamp(whole("placement-step"), 5, 1000));
+    config.placementStep = static_cast<size_t>(std::clamp(whole("placement-step"), 1, 1000));
+    config.hideEditor = mod->getSettingValue<bool>("hide-editor-while-importing");
+    std::string speed = mod->getSettingValue<std::string>("import-speed");
+    config.budgetScale = speed == "Fast" ? 12.0 : (speed == "Balanced" ? 4.0 : 1.0);
 
     config.layout.background = mod->getSettingValue<std::string>("placement") == "Background";
     config.layout.centerX = static_cast<float>(whole("center-x"));

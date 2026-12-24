@@ -188,14 +188,31 @@
         },
         "placement-step": {
             "type": "int",
-            "name": "Objects per step",
-            "description": "How many objects go into the editor in one call while importing. The import places as many steps as fit in about a tenth of a second per frame. Smaller steps keep the game responsive. The Geode log records how long each thousand objects took, so you can compare step sizes.",
-            "default": 25,
-            "min": 5,
+            "name": "Objects per call",
+            "description": "The most objects placed in one call while importing. The importer places fewer when the editor is slow, aiming for a few milliseconds per call and a small share of each frame, so this is only a ceiling. The Geode log records timing and memory every 500 objects.",
+            "default": 10,
+            "min": 1,
             "max": 1000,
             "control": {
                 "input": true
             }
+        },
+        "hide-editor-while-importing": {
+            "type": "bool",
+            "name": "Hide the editor while importing",
+            "description": "Hides the editor view while objects are placed and shows it again afterward. The editor redraws every object on every frame, which gets very slow with tens of thousands of objects. Turn this off if the editor view disappearing causes problems.",
+            "default": true
+        },
+        "import-speed": {
+            "type": "string",
+            "name": "Import speed",
+            "description": "Smooth keeps every frame short by placing only a few objects at a time, which is gentlest on the game but slowest. Balanced and Fast place more per frame and finish sooner, but the game will stutter more. The import window shows an estimate of the time left.",
+            "default": "Smooth",
+            "one-of": [
+                "Smooth",
+                "Balanced",
+                "Fast"
+            ]
         }
     }
 }
